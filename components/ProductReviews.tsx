@@ -1,0 +1,9 @@
+"use client";
+import { useEffect, useState } from "react";
+import { getProductReviews, resolveMediaUrl } from "@/lib/api";
+import type { ProductReview } from "@/lib/types";
+export default function ProductReviews({productId}:{productId:string}){
+ const [items,setItems]=useState<ProductReview[]>([]);const [total,setTotal]=useState(0);const [average,setAverage]=useState<number|null>(null);const [error,setError]=useState("");
+ useEffect(()=>{let active=true;getProductReviews(productId).then(r=>{if(active){setItems(r.items);setTotal(r.total);setAverage(r.average_rating)}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Отзывы временно недоступны")});return()=>{active=false}},[productId]);
+ return <section className="product-reviews"><span className="eyebrow">ОТЗЫВЫ ПОКУПАТЕЛЕЙ</span><h2>Отзывы о товаре</h2><p className="reviews-summary">{total?`${average?.toLocaleString("ru-RU")} из 5 · ${total} отзыв(ов)`:"Пока нет отзывов. Будьте первым покупателем, который поделится впечатлением."}</p>{error&&<p className="form-error">{error}</p>}{items.map(x=><article className="product-review" key={x.id}><div><strong>{x.author}</strong><span>{"★".repeat(x.rating)}{"☆".repeat(5-x.rating)}</span><small>{new Date(x.created_at).toLocaleDateString("ru-RU")}</small></div><p>{x.text}</p>{x.verified_purchase&&<small className="verified-review">Покупка подтверждена</small>}{(x.media||[]).length>0&&<div className="product-review-media">{(x.media||[]).map((m,i)=>{const url=resolveMediaUrl(m.url);if(!url)return null;return m.type==="video"?<video key={m.url} controls preload="metadata" src={url} aria-label={`Видео к отзыву ${i+1}`}/>:<a key={m.url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Фото к отзыву ${i+1}`} loading="lazy" onError={e=>{e.currentTarget.style.visibility="hidden";}}/></a>;})}</div>}</article>)}</section>
+}
