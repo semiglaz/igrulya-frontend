@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import ProductReviews from "@/components/ProductReviews";
-import { resolveMediaUrl } from "@/lib/api";
 import ProductDetailActions from "@/components/ProductDetailActions";
-import FallbackImage from "@/components/FallbackImage";
+import ProductMediaCarousel from "@/components/ProductMediaCarousel";
 import type { Product } from "@/lib/types";
 
 function getApiBase() {
@@ -58,17 +57,20 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <nav className="breadcrumbs" aria-label="Навигационная цепочка">
           <Link href="/">Главная</Link><span aria-hidden="true">/</span><Link href="/#catalog">Каталог</Link><span aria-hidden="true">/</span><span aria-current="page">{product.name}</span>
         </nav>
-        <article className="product-detail-card">
-          <div className="product-detail-gallery">
-            {images[0]?.image_url ? (images[0].content_type?.startsWith("video/") ? <video className="product-detail-image" src={resolveMediaUrl(images[0].image_url,images[0].object_key)||undefined} controls playsInline preload="metadata" /> : <FallbackImage className="product-detail-image" src={resolveMediaUrl(images[0].image_url,images[0].object_key) || "/product-placeholder.svg"} alt={images[0].alt_text || product.name} />) : <div className="product-detail-placeholder" aria-label="Изображение товара отсутствует"><span>И</span><small>ИГРУЛЯ</small></div>}
-            {images.length > 1 && <div className="product-detail-thumbnails">{images.slice(1).map((image) => image.image_url ? (image.content_type?.startsWith("video/") ? <video key={image.object_key} src={resolveMediaUrl(image.image_url,image.object_key)||undefined} controls playsInline preload="metadata" /> : <img key={image.object_key} src={resolveMediaUrl(image.image_url,image.object_key)||undefined} alt={image.alt_text || product.name} loading="lazy" />) : null)}</div>}
-          </div>
+        <article className="product-detail-card" data-reveal="up">
+          <ProductMediaCarousel key={product.id} images={images} productName={product.name} />
           <div className="product-detail-info">
             <span className="eyebrow">ТОВАР ИЗ КАТАЛОГА</span>
             {product.article && <span className="product-detail-article">АРТИКУЛ {product.article}</span>}
             <h1>{product.name}</h1>
             <p className="product-detail-description">{product.description || "Подробное описание этого товара пока не добавлено."}</p>
-            <div className="product-detail-price">{formatPrice(product.retail_price, product.currency)}</div>
+            <div className="product-detail-price-block">
+              {product.old_price != null && Number(product.old_price) > Number(product.retail_price) && <span className="product-discount-badge">−{Math.round((Number(product.old_price)-Number(product.retail_price))/Number(product.old_price)*100)}%</span>}
+              <div className="product-detail-price-line">
+                <div className="product-detail-price">{formatPrice(product.retail_price, product.currency)}</div>
+                {product.old_price != null && Number(product.old_price) > Number(product.retail_price) && <del className="product-detail-old-price">{formatPrice(product.old_price, product.currency)}</del>}
+              </div>
+            </div>
             <ProductDetailActions productId={product.id} productName={product.name} />
             <div className="product-detail-note"><strong>Доставка</strong><span>Доставка осуществляется до выбранного пункта выдачи и включена в стоимость заказа.</span></div>
             <Link className="back-to-catalog" href="/#catalog">← Вернуться в каталог</Link>

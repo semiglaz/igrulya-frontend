@@ -100,8 +100,12 @@ export default function StoreFooter() {
           <div className="footer-community-buttons">
             {vkUrl ? (
               <a className="community-button community-vk" href={vkUrl} target="_blank" rel="noopener noreferrer">
-                <span className="community-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" role="img"><path d="M3.2 7.1h3.1c.2 0 .4.2.5.4.7 2.1 1.6 3.7 2.5 4.5.4.4.7.3.7-.3V7.8c0-.5-.2-.7-.7-.8h-.9V5.8h5.2v1.1h-.6c-.4 0-.6.2-.6.6v3.7c0 .4.2.5.5.2 1.1-.9 2-2.5 2.7-4.3.1-.3.3-.4.6-.4h2.9c.4 0 .5.2.4.6-.5 1.5-1.6 3.2-2.9 4.6-.3.3-.3.6 0 .9 1.4 1.2 2.5 2.5 3.1 3.8.2.4 0 .6-.4.6h-3.1c-.3 0-.5-.1-.7-.4-.7-1.1-1.5-2.1-2.4-2.8-.4-.3-.7-.2-.7.3v2.1c0 .5-.2.7-.7.7h-1.1c-3.6 0-6.5-2.6-8.5-7.5-.2-.4 0-.6.4-.6Z"/></svg>
+                <span className="community-icon community-icon--official" aria-hidden="true">
+                  <img
+                    src="https://upload.wikimedia.org/wikipedia/commons/f/f3/VK_Compact_Logo_%282021-present%29.svg"
+                    alt=""
+                    loading="lazy"
+                  />
                 </span>
                 <span className="community-copy"><b>ВКонтакте</b><small>Перейти в сообщество</small></span>
                 <span className="community-arrow" aria-hidden="true">↗</span>
@@ -109,7 +113,9 @@ export default function StoreFooter() {
             ) : null}
             {maxUrl ? (
               <a className="community-button community-max" href={maxUrl} target="_blank" rel="noopener noreferrer">
-                <span className="community-icon community-max-mark" aria-hidden="true"><svg viewBox="0 0 24 24" role="img"><path d="M12 3.2c-5 0-8.8 3.5-8.8 8.1 0 2.2.9 4.1 2.5 5.5l-.8 3.8 4-2.1c1 .3 2 .5 3.1.5 5 0 8.8-3.5 8.8-8.1S17 3.2 12 3.2Zm-4 9.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Zm4 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Zm4 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg></span>
+                <span className="community-icon community-icon--official" aria-hidden="true">
+                  <img src="https://max.ru/s/img/big-logo.png" alt="" loading="lazy" />
+                </span>
                 <span className="community-copy"><b>MAX</b><small>Подписаться на канал</small></span>
                 <span className="community-arrow" aria-hidden="true">↗</span>
               </a>

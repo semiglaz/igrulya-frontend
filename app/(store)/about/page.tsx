@@ -20,10 +20,8 @@ export default function AboutPage() {
             <p>Мы создали магазин для родителей, которые хотят радовать детей интересными игрушками, выбирать подарки и находить идеи для весёлых игр.</p>
             <Link className="primary-button" href="/catalog">Перейти в каталог <span>→</span></Link>
           </div>
-          <div className="about-illustration" aria-label="Иллюстрация детских игрушек" role="img">
-            <div className="about-sun" />
-            <div className="about-teddy"><i className="about-ear left"/><i className="about-ear right"/><i className="about-eye left"/><i className="about-eye right"/><i className="about-nose"/></div>
-            <div className="about-cube cube-coral">И</div><div className="about-cube cube-green">★</div><div className="about-cube cube-yellow">А</div>
+          <div className="about-illustration" data-reveal="right">
+            <img src="/hero-toys.webp" alt="Плюшевый медведь и деревянные игрушки в уютной детской" />
             <span className="about-illustration-caption">ИГРА · ФАНТАЗИЯ · РАДОСТЬ</span>
           </div>
         </section>

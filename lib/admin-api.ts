@@ -21,6 +21,8 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string |
 }
 
 export type TokenResponse = { access_token: string; token_type?: string; expires_in: number };
+export type StaffMfaSetup = { secret: string; otpauth_uri: string };
+export type StaffMfaSetupComplete = TokenResponse & { recovery_codes: string[] };
 export type Dashboard = { products_total: number; active_categories: number; active_warehouses: number };
 
 export type LoyaltyAccountAdmin = { user_id:string; email:string|null; phone:string|null; first_name:string|null; last_name:string|null; account_id:string|null; balance:string; level:string; referrals_count:number };
@@ -29,9 +31,10 @@ export type CashbackRate = { rate: string };
 export type PromoCodeAdmin = { id:string; code:string; discount_type:"percent"|"amount"; discount_value:string; starts_at:string; ends_at:string; is_active:boolean; is_used:boolean; usage_count:number; used_order_id:string|null; created_at:string };
 export type PromoCodeAdminPayload = { code:string; discount_type:"percent"|"amount"; discount_value:string; starts_at:string; ends_at:string; is_active:boolean };
 export type Category = { id: string; name: string; slug: string; description: string | null; parent_id: string | null; sort_order: number; is_active: boolean };
-export type Product = { id: string; name: string; article: string | null; description: string | null; category_id: string | null; retail_price: string; purchase_price: string | null; weight_grams: number | null; length_cm: string | null; width_cm: string | null; height_cm: string | null; currency: string; is_active: boolean; is_archived: boolean; archived_at: string | null };
+export type ProductImage = { id: string; object_key: string; image_url: string; alt_text: string | null; sort_order: number; content_type: string | null };
+export type Product = { id: string; name: string; article: string | null; description: string | null; category_id: string | null; retail_price: string; old_price: string | null; discount_percent?: number | null; purchase_price: string | null; weight_grams: number | null; length_cm: string | null; width_cm: string | null; height_cm: string | null; currency: string; is_active: boolean; is_archived: boolean; archived_at: string | null; images: ProductImage[] };
 export type Page<T> = { items: T[]; page: number; page_size: number; total: number };
-export type ProductPayload = { name: string; article: string | null; description: string | null; category_id: string | null; retail_price: string; purchase_price: string | null; weight_grams: number | null; length_cm: string | null; width_cm: string | null; height_cm: string | null; currency: string; is_active: boolean };
+export type ProductPayload = { name: string; article: string | null; description: string | null; category_id: string | null; retail_price: string; old_price: string | null; purchase_price: string | null; weight_grams: number | null; length_cm: string | null; width_cm: string | null; height_cm: string | null; currency: string; is_active: boolean };
 export type CategoryPayload = { name: string; slug: string; description: string | null; parent_id: string | null; sort_order: number; is_active: boolean };
 export type Warehouse = { id: string; name: string; code: string; is_active: boolean };
 export type StockBalance = { warehouse_id: string; warehouse: string; product_id: string; product: string; quantity: number; reserved_quantity: number; available_quantity: number };
@@ -83,7 +86,9 @@ export type RefundEligiblePayment = { payment_id:string; provider_payment_id:str
 export type AdminReview = {id:string;product_id:string;product_name:string;order_id:string;author:string;rating:number;text:string;media:{url:string;type:"image"|"video"}[];status:"pending"|"published"|"rejected";moderation_note:string|null;created_at:string};
 
 export const api = {
-  login: (identifier: string, password: string) => request<TokenResponse>("/auth/login", { method: "POST", body: JSON.stringify({ identifier, password }) }),
+  login: (identifier: string, password: string, totp_code?: string) => request<TokenResponse>("/auth/login", { method: "POST", body: JSON.stringify({ identifier, password, totp_code }) }),
+  startMfaSetup: (identifier: string, password: string) => request<StaffMfaSetup>("/auth/mfa/setup/start", { method: "POST", body: JSON.stringify({ identifier, password }) }),
+  confirmMfaSetup: (identifier: string, password: string, code: string) => request<StaffMfaSetupComplete>("/auth/mfa/setup/confirm", { method: "POST", body: JSON.stringify({ identifier, password, code }) }),
   refresh: () => request<TokenResponse>("/auth/refresh", { method: "POST" }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   dashboard: (token: string) => request<Dashboard>("/admin/dashboard", {}, token),
@@ -111,11 +116,13 @@ export const api = {
   archiveProduct: (token: string, id: string) => request<{id:string;is_archived:boolean}>(`/admin/products/${id}/archive`, { method: "POST" }, token),
   deleteProduct: (token:string,id:string) => request<{id:string;deleted:boolean}>(`/admin/products/${id}`,{method:"DELETE"},token),
   restoreProduct: (token: string, id: string) => request<{id:string;is_archived:boolean;is_active:boolean}>(`/admin/products/${id}/restore`, { method: "POST" }, token),
-  uploadProductImage: async (token: string, productId: string, file: File) => {
+  reorderProductImages: (token:string,productId:string,imageIds:string[]) => request<{image_ids:string[]}>(`/admin/products/${productId}/images/order`,{method:"PATCH",body:JSON.stringify({image_ids:imageIds})},token),
+  deleteProductImage: (token:string,productId:string,imageId:string) => request<{id:string;deleted:boolean}>(`/admin/products/${productId}/images/${imageId}`,{method:"DELETE"},token),
+  uploadProductImage: async (token: string, productId: string, file: File, sortOrder?: number) => {
     const form = new FormData();
     form.append("file", file);
     form.append("alt_text", file.name);
-    form.append("sort_order", file.type.startsWith("video/") ? "1" : "0");
+    form.append("sort_order", String(sortOrder ?? (file.type.startsWith("video/") ? 1 : 0)));
     const response = await fetch(`${API_BASE}/admin/products/${productId}/images`, {
       method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       body: form, credentials: "include", cache: "no-store",

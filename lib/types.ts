@@ -1,6 +1,6 @@
 export type Category = { id: string; name: string; slug: string; description: string | null; parent_id: string | null };
 export type ProductImage = { object_key: string; image_url: string | null; alt_text: string | null; sort_order: number; content_type?: string | null };
-export type Product = { id: string; name: string; article: string | null; description: string | null; retail_price: string | number; currency: string; category_id: string | null; images: ProductImage[] };
+export type Product = { id: string; name: string; article: string | null; description: string | null; retail_price: string | number; old_price?: string | number | null; discount_percent?: number | null; currency: string; category_id: string | null; images: ProductImage[] };
 export type ProductPage = { items: Product[]; page: number; page_size: number; total: number };
 export type User = { id: string; email: string | null; phone: string | null; is_email_verified: boolean; is_phone_verified: boolean; is_active: boolean };
 export type CartItem = { cart_item_id: string; product_id: string; name: string; article: string | null; is_archived?: boolean; image_object_key?: string | null; image_url?: string | null; image_content_type?: string | null; image_alt_text?: string | null; unit_price: string; quantity: number; line_total: string; available_quantity: number; is_available: boolean };

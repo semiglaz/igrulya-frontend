@@ -139,12 +139,12 @@ export default function CheckoutPage() {
       : !cart?.items.length ? <div className="state-panel"><strong>Корзина пуста</strong><p>Добавьте товары перед оформлением заказа.</p><Link className="primary-button" href="/#catalog">Перейти в каталог</Link></div>
       : <div className="checkout-layout">
         <form className="checkout-form" onSubmit={submit}>
-          <section className="checkout-section"><div className="checkout-section-heading"><span>01</span><div><h2>Получатель</h2><p>Контактные данные для заказа и кассового чека</p></div></div>
+          <section className="checkout-section" data-reveal="up"><div className="checkout-section-heading"><span>01</span><div><h2>Получатель</h2><p>Контактные данные для заказа и кассового чека</p></div></div>
             <label>Фамилия и имя<input required minLength={2} maxLength={200} value={recipientName} onChange={e => setRecipientName(e.target.value)} autoComplete="name" placeholder="Как к вам обращаться" /></label>
             <div className="checkout-fields-two"><label>Телефон<input required type="tel" minLength={7} maxLength={32} value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" placeholder="Введите номер телефона" /></label>
               <label>Email<input required type="email" maxLength={320} value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="name@example.ru" /></label></div>
           </section>
-          <section className="checkout-section"><div className="checkout-section-heading"><span>02</span><div><h2>Доставка до ПВЗ</h2><p>Выберите службу доставки и удобный пункт выдачи</p></div></div>
+          <section className="checkout-section" data-reveal="up"><div className="checkout-section-heading"><span>02</span><div><h2>Доставка до ПВЗ</h2><p>Выберите службу доставки и удобный пункт выдачи</p></div></div>
             <div className="delivery-provider-label">Служба доставки</div>
             <div className="delivery-provider-grid" role="radiogroup" aria-label="Служба доставки">
               {([{"id":"ozon","name":"Ozon","logo":"ozon.svg"},{"id":"cdek","name":"СДЭК","logo":"cdek.svg"},{"id":"fivepost","name":"5Post","logo":"fivepost.svg"}] as const).map(item => <button type="button" role="radio" aria-checked={provider === item.id} key={item.id} className={`delivery-provider-card${provider === item.id ? " selected" : ""}`} onClick={() => { setProvider(item.id); setSelectedPoint(null); }}>
@@ -158,7 +158,7 @@ export default function CheckoutPage() {
             </div>
             
           </section>
-          <section className="checkout-section bonus-checkout-section">
+          <section className="checkout-section bonus-checkout-section" data-reveal="up">
             <div className="checkout-section-heading"><span>03</span><div><h2>Оплата бонусами</h2><p>Можно списать до 99% стоимости товаров после скидки по промокоду</p></div></div>
             <p className="checkout-note">Ваш баланс: <strong>{formatMoney(bonusBalance, "RUB")}</strong>. Бонусы бессрочные.</p>
             {bonusLoadError && <p className="checkout-note">{bonusLoadError}</p>}
@@ -172,7 +172,7 @@ export default function CheckoutPage() {
             </div>
             {normalizedBonusAmount > maxBonusSpend && <p className="promo-error-message" role="alert">Сумма списания превышает доступный лимит.</p>}
           </section>
-          <section className="checkout-section promo-checkout-section"><label>Промокод<input value={promoCode} onChange={e=>setPromoCode(e.target.value.toUpperCase())} maxLength={40} placeholder="Введите ваш промокод" autoComplete="off"/></label>
+          <section className="checkout-section promo-checkout-section" data-reveal="up"><label>Промокод<input value={promoCode} onChange={e=>setPromoCode(e.target.value.toUpperCase())} maxLength={40} placeholder="Введите ваш промокод" autoComplete="off"/></label>
             {promoLoading && <p className="checkout-note" aria-live="polite">Проверяем промокод…</p>}
             {promoPreview && promoPreview.promo_code === promoCode.trim().toUpperCase() && <p className="promo-valid-message" aria-live="polite">Промокод применён. Скидка {formatMoney(promoPreview.discount_total, promoPreview.currency)}.</p>}
             {promoError && !promoLoading && <p className="promo-error-message" role="alert">{promoError}</p>}
@@ -180,7 +180,7 @@ export default function CheckoutPage() {
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary-button checkout-submit" disabled={busy || !itemsValid || !selectedPoint || selectedPoint.provider !== provider || normalizedBonusAmount < 0 || normalizedBonusAmount > maxBonusSpend}>{busy ? "Оформляем заказ…" : "Создать заказ и перейти к оплате"}</button>
         </form>
-        <aside className="checkout-summary"><h2>Ваш заказ</h2>{cart!.items.map(item => <div className="checkout-summary-item" key={item.cart_item_id}><span>{item.name} × {item.quantity}</span><strong>{formatMoney(item.line_total, cart!.currency)}</strong></div>)}
+        <aside className="checkout-summary" data-reveal="right"><h2>Ваш заказ</h2>{cart!.items.map(item => <div className="checkout-summary-item" key={item.cart_item_id}><span>{item.name} × {item.quantity}</span><strong>{formatMoney(item.line_total, cart!.currency)}</strong></div>)}
           <hr /><div><span>Товары</span><strong>{formatMoney(cart!.subtotal, cart!.currency)}</strong></div>{promoIsValid && Number(promoPreview!.discount_total) > 0 && <div className="checkout-promo-discount"><span>Скидка по промокоду</span><strong>−{formatMoney(promoPreview!.discount_total, promoPreview!.currency)}</strong></div>}{normalizedBonusAmount > 0 && normalizedBonusAmount <= maxBonusSpend && <div className="checkout-promo-discount"><span>Списание бонусов</span><strong>−{formatMoney(normalizedBonusAmount.toFixed(2), cart!.currency)}</strong></div>}<div><span>Доставка</span><strong>Доставка включена в стоимость</strong></div><hr /><div className="checkout-grand-total"><span>Итого сейчас</span><strong>{formatMoney((amountAfterPromo - (normalizedBonusAmount > 0 && normalizedBonusAmount <= maxBonusSpend ? normalizedBonusAmount : 0)).toFixed(2), cart!.currency)}</strong></div>
           
         </aside>

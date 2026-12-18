@@ -34,6 +34,11 @@ export default function AdminApp() {
   const [booting, setBooting] = useState(true);
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [setupCode, setSetupCode] = useState("");
+  const [mfaPrompt, setMfaPrompt] = useState(false);
+  const [mfaSetup, setMfaSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [loginError, setLoginError] = useState("");
   const [view, setView] = useState<View>("overview");
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -64,18 +69,45 @@ export default function AdminApp() {
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setLoginError(""); setLoading(true);
     try {
-      const data = await api.login(login.trim(), password);
+      const data = await api.login(login.trim(), password, totpCode.trim() || undefined);
       await acceptToken(data);
       setPassword("");
+      setTotpCode("");
+      setMfaPrompt(false);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) setLoginError("Учётная запись не имеет доступа к CRM или отсутствует право dashboard.read.");
+      if (e instanceof ApiError && e.status === 428) {
+        setMfaPrompt(true);
+        setLoginError(e.message);
+      }
+      else if (e instanceof ApiError && e.status === 403) setLoginError("Учётная запись не имеет доступа к CRM или отсутствует право dashboard.read.");
       else setLoginError(e instanceof Error ? e.message : "Не удалось выполнить вход");
-      setToken(null); setDashboard(null);
+      if (!(e instanceof ApiError && e.status === 428)) { setToken(null); setDashboard(null); }
     } finally { setLoading(false); }
   }
 
+  async function beginMfaSetup() {
+    setLoading(true); setLoginError("");
+    try { setMfaSetup(await api.startMfaSetup(login.trim(), password)); }
+    catch (e) { setLoginError(e instanceof Error ? e.message : "Не удалось начать настройку MFA"); }
+    finally { setLoading(false); }
+  }
+
+  async function confirmMfaSetup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setLoading(true); setLoginError("");
+    try {
+      const result = await api.confirmMfaSetup(login.trim(), password, setupCode.trim());
+      setRecoveryCodes(result.recovery_codes);
+      setMfaSetup(null);
+      await acceptToken(result);
+      setPassword(""); setSetupCode("");
+    } catch (e) { setLoginError(e instanceof Error ? e.message : "Не удалось подтвердить MFA"); }
+    finally { setLoading(false); }
+  }
+
   if (booting) return <div className="boot"><div className="spinner"/><span>Проверяем сессию…</span></div>;
-  if (!token) return <main className="login-screen"><div className="login-card"><div className="brand-mark">и</div><p className="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p><h1>ИГРУЛЯ <span>CRM</span></h1><p className="muted">Войдите под учётной записью сотрудника магазина.</p><form onSubmit={handleLogin} className="login-form"><label>Электронная почта или телефон<input autoComplete="username" value={login} onChange={e=>setLogin(e.target.value)} required placeholder="name@example.ru"/></label><label>Пароль<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Введите пароль"/></label>{loginError && <div className="alert error">{loginError}</div>}<button className="primary full" disabled={loading}>{loading ? "Проверяем…" : "Войти в CRM"}</button></form><p className="login-foot">Доступ предоставляется администратором магазина.</p></div></main>;
+  if (!token) return <main className="login-screen"><div className="login-card"><div className="brand-mark">и</div><p className="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p><h1>ИГРУЛЯ <span>CRM</span></h1><p className="muted">Войдите под учётной записью сотрудника магазина.</p><form onSubmit={handleLogin} className="login-form"><label>Электронная почта или телефон<input autoComplete="username" value={login} onChange={e=>setLogin(e.target.value)} required placeholder="name@example.ru"/></label><label>Пароль<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Введите пароль"/></label>{mfaPrompt && !mfaSetup && <label>Код MFA или recovery-код<input autoComplete="one-time-code" inputMode="text" value={totpCode} onChange={e=>setTotpCode(e.target.value)} placeholder="Код из приложения"/></label>}{loginError && <div className="alert error">{loginError}</div>}<button className="primary full" disabled={loading}>{loading ? "Проверяем…" : "Войти в CRM"}</button></form>{mfaPrompt && !mfaSetup && <button className="secondary full" onClick={()=>void beginMfaSetup()} disabled={loading}>Настроить MFA на этом аккаунте</button>}{mfaSetup && <form className="login-form" onSubmit={confirmMfaSetup}><p>Добавьте этот ключ в приложение-аутентификатор, затем введите код из приложения.</p><code>{mfaSetup.secret}</code><label>Код подтверждения<input autoComplete="one-time-code" inputMode="numeric" value={setupCode} onChange={e=>setSetupCode(e.target.value)} required minLength={6} maxLength={6} pattern="[0-9]{6}"/></label>{loginError && <div className="alert error">{loginError}</div>}<button className="primary full" disabled={loading}>{loading ? "Подтверждаем…" : "Включить MFA"}</button></form>}<p className="login-foot">Доступ предоставляется администратором магазина.</p></div></main>;
+
+  if (recoveryCodes.length > 0) return <main className="login-screen"><div className="login-card"><p className="eyebrow">ЗАЩИТА УЧЁТНОЙ ЗАПИСИ</p><h1>Сохраните recovery-коды</h1><p className="muted">Каждый код действует один раз. После закрытия повторно посмотреть коды нельзя.</p><pre>{recoveryCodes.join("\n")}</pre><button className="secondary full" onClick={()=>void navigator.clipboard?.writeText(recoveryCodes.join("\n"))}>Скопировать коды</button><button className="primary full" onClick={()=>setRecoveryCodes([])}>Я сохранил коды</button></div></main>;
 
   const current = nav.find(x => x.id === view)!;
   return <div className="shell"><aside className="sidebar"><div className="side-brand"><div className="brand-mark small">и</div><div><b>ИГРУЛЯ</b><small>УПРАВЛЕНИЕ МАГАЗИНОМ</small></div></div><div className="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav>{nav.map(item=><button key={item.id} className={`nav-item ${view===item.id?"active":""}`} onClick={()=>{setView(item.id);setError("");}}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.id==="overview"&&<i/>}</button>)}</nav><div className="sidebar-bottom"><div className="secure"><span>●</span><div><b>Защищённая сессия</b><small>Доступ сотрудника</small></div></div><button className="logout" onClick={signOut}>↪ Выйти из системы</button></div></aside><main className="main"><header className="topbar"><div className="crumb">ИГРУЛЯ <span>/</span> {current.label}</div><div className="top-right"><span className="live-dot"/>Подключено к API<div className="avatar">CRM</div></div></header><section className="content"><div className="page-heading"><div><p className="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ / {current.label.toUpperCase()}</p><h1>{view === "overview" ? "Добро пожаловать" : current.label}</h1><p className="muted">{view === "overview" ? "Сводная информация о состоянии магазина ИГРУЛЯ." : current.note}</p></div><div className="date-chip">● Рабочая область</div></div>{error&&<div className="alert error">{error}</div>}
