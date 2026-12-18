@@ -85,7 +85,12 @@ export type RefundEligiblePayment = { payment_id:string; provider_payment_id:str
 
 export type AdminReview = {id:string;product_id:string;product_name:string;order_id:string;author:string;rating:number;text:string;media:{url:string;type:"image"|"video"}[];status:"pending"|"published"|"rejected";moderation_note:string|null;created_at:string};
 
+export type SupportTicket = { id: number; number: string; created_at: string; first_message: string; status: "open" | "closed" };
+export type SupportTicketPage = { items: SupportTicket[]; next_before_id: number | null };
+
 export const api = {
+  supportTickets: (token: string, before: number | null, signal?: AbortSignal) =>
+    request<SupportTicketPage>(`/admin/support/tickets${before === null ? "" : `?before_id=${before}`}`, { signal }, token),
   login: (identifier: string, password: string, totp_code?: string) => request<TokenResponse>("/auth/login", { method: "POST", body: JSON.stringify({ identifier, password, totp_code }) }),
   startMfaSetup: (identifier: string, password: string) => request<StaffMfaSetup>("/auth/mfa/setup/start", { method: "POST", body: JSON.stringify({ identifier, password }) }),
   confirmMfaSetup: (identifier: string, password: string, code: string) => request<StaffMfaSetupComplete>("/auth/mfa/setup/confirm", { method: "POST", body: JSON.stringify({ identifier, password, code }) }),

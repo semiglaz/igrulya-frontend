@@ -6,6 +6,7 @@ export type RuntimeConfig = {
   hours: string;
   vkUrl: string;
   maxUrl: string;
+  maxSupportUrl: string;
   telegramUrl: string;
   yandexMapsApiKey: string;
   apiConfigured: boolean;

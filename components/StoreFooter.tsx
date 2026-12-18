@@ -10,6 +10,7 @@ type StoreConfig = {
   hours: string;
   vkUrl: string;
   maxUrl: string;
+  maxSupportUrl: string;
   telegramUrl: string;
 };
 
@@ -19,6 +20,7 @@ const emptyConfig: StoreConfig = {
   hours: "",
   vkUrl: "",
   maxUrl: "",
+  maxSupportUrl: "",
   telegramUrl: "",
 };
 
@@ -36,6 +38,7 @@ export default function StoreFooter() {
             hours: data.hours?.trim() || "",
             vkUrl: data.vkUrl?.trim() || "",
             maxUrl: data.maxUrl?.trim() || "",
+            maxSupportUrl: data.maxSupportUrl?.trim() || "",
             telegramUrl: data.telegramUrl?.trim() || "",
           });
         }
@@ -49,7 +52,7 @@ export default function StoreFooter() {
     };
   }, []);
 
-  const { phone, email, hours, vkUrl, maxUrl, telegramUrl } = config;
+  const { phone, email, hours, vkUrl, maxUrl, telegramUrl, maxSupportUrl } = config;
 
   return (
     <footer id="footer" className="store-footer">
@@ -68,6 +71,7 @@ export default function StoreFooter() {
       </div>
       <div className="footer-column">
         <strong>Покупателям</strong>
+        {maxSupportUrl && <a href={maxSupportUrl} target="_blank" rel="noopener noreferrer">Поддержка в MAX ↗</a>}
         <Link href="/catalog">Каталог</Link>
         <Link href="/checkout">Оформить заказ и выбрать ПВЗ</Link>
         <Link href="/account">Личный кабинет</Link>

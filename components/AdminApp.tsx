@@ -11,12 +11,14 @@ import FinanceManager from "@/components/FinanceManager";
 import RefundManager from "@/components/RefundManager";
 import AuditManager from "@/components/AuditManager";
 import LoyaltyManager from "@/components/LoyaltyManager";
+import SupportTickets from "@/components/SupportTickets";
 import ReviewsManager from "@/components/ReviewsManager";
 
-type View = "overview" | "products" | "orders" | "categories" | "stock" | "customers" | "staff" | "finance" | "refunds" | "audit" | "loyalty" | "reviews";
+type View = "overview" | "products" | "orders" | "categories" | "stock" | "customers" | "staff" | "finance" | "refunds" | "audit" | "loyalty" | "reviews" | "support";
 const nav: { id: View; label: string; icon: string; note: string }[] = [
   { id: "overview", label: "Обзор", icon: "◫", note: "Показатели магазина" },
   { id: "orders", label: "Заказы", icon: "▤", note: "Покупки и статусы" },
+  { id: "support", label: "Обращения", icon: "◉", note: "Журнал обращений из поддержки MAX" },
   { id: "reviews", label: "Отзывы", icon: "☆", note: "Модерация отзывов покупателей" },
   { id: "products", label: "Товары", icon: "◇", note: "Каталог и ассортимент" },
   { id: "categories", label: "Категории", icon: "▦", note: "Структура каталога" },
@@ -112,6 +114,7 @@ export default function AdminApp() {
   const current = nav.find(x => x.id === view)!;
   return <div className="shell"><aside className="sidebar"><div className="side-brand"><div className="brand-mark small">и</div><div><b>ИГРУЛЯ</b><small>УПРАВЛЕНИЕ МАГАЗИНОМ</small></div></div><div className="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav>{nav.map(item=><button key={item.id} className={`nav-item ${view===item.id?"active":""}`} onClick={()=>{setView(item.id);setError("");}}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.id==="overview"&&<i/>}</button>)}</nav><div className="sidebar-bottom"><div className="secure"><span>●</span><div><b>Защищённая сессия</b><small>Доступ сотрудника</small></div></div><button className="logout" onClick={signOut}>↪ Выйти из системы</button></div></aside><main className="main"><header className="topbar"><div className="crumb">ИГРУЛЯ <span>/</span> {current.label}</div><div className="top-right"><span className="live-dot"/>Подключено к API<div className="avatar">CRM</div></div></header><section className="content"><div className="page-heading"><div><p className="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ / {current.label.toUpperCase()}</p><h1>{view === "overview" ? "Добро пожаловать" : current.label}</h1><p className="muted">{view === "overview" ? "Сводная информация о состоянии магазина ИГРУЛЯ." : current.note}</p></div><div className="date-chip">● Рабочая область</div></div>{error&&<div className="alert error">{error}</div>}
 {view === "overview" && <Overview dashboard={dashboard} onNavigate={setView}/>}
+{view === "support" && <SupportTickets token={token}/> }
 {view === "orders" && <OrderManager token={token}/> }
 {view === "reviews" && <ReviewsManager token={token}/> }
 {view === "products" && <CatalogManager token={token} section="products"/>}
